@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         战网登录快捷入口
 // @namespace    local.battlenet-direct-login
-// @version      1.1.0
+// @version      1.2.0
 // @description  在网易 OAuth 页面添加战网官方登录入口。
 // @match        https://oauth.g.mkey.163.com/*
 // @run-at       document-idle
@@ -24,16 +24,36 @@
   link.rel = 'noopener noreferrer';
 
   Object.assign(link.style, {
-    display: 'table',
-    margin: '12px auto 0',
-    padding: '10px 16px',
-    borderRadius: '8px',
-    backgroundColor: '#005bc4',
-    color: '#fff',
-    font: '600 14px/1.5 system-ui, sans-serif',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxSizing: 'border-box',
+    maxWidth: '100%',
+    margin: '12px auto',
     textDecoration: 'none',
-    boxShadow: '0 2px 8px rgb(0 0 0 / 24%)',
   });
+
+  let sourceButton;
+  const syncAppearance = () => {
+    if (!sourceButton?.isConnected) return;
+    const { width, height } = sourceButton.getBoundingClientRect();
+    if (!width || !height) return;
+    const style = getComputedStyle(sourceButton);
+    Object.assign(link.style, {
+      width: `${width}px`,
+      height: `${height}px`,
+      background: style.background,
+      color: style.color,
+      border: style.border,
+      borderRadius: style.borderRadius,
+      boxShadow: style.boxShadow,
+      fontFamily: style.fontFamily,
+      fontSize: style.fontSize,
+      fontWeight: style.fontWeight,
+      letterSpacing: style.letterSpacing,
+    });
+  };
+  const resizeObserver = new ResizeObserver(syncAppearance);
 
   const findLoginButton = () => Array.from(document.querySelectorAll(loginSelector)).find((element) => {
     const label = element.value || element.textContent || element.getAttribute('aria-label') || '';
@@ -42,7 +62,14 @@
 
   const insertBelowLogin = () => {
     const loginButton = findLoginButton();
-    if (loginButton && loginButton.nextElementSibling !== link) loginButton.after(link);
+    if (!loginButton) return;
+    if (sourceButton !== loginButton) {
+      resizeObserver.disconnect();
+      sourceButton = loginButton;
+      resizeObserver.observe(loginButton);
+      syncAppearance();
+    }
+    if (loginButton.nextElementSibling !== link) loginButton.after(link);
   };
 
   if (!document.body || document.getElementById(buttonId)) return;
